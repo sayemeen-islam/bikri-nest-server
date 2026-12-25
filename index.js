@@ -1,9 +1,10 @@
 import express from "express";
 import cors from "cors";
 import "dotenv/config";
-import { MongoClient, ObjectId } from "mongodb";
+import { ObjectId } from "mongodb";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import Stripe from "stripe";
+import { getDb, connectToMongoDB } from "./src/db.js";
 
 const app = express();
 const port = process.env.PORT || 8000;
@@ -11,7 +12,6 @@ const CLIENT_URL = ((process.env.CLIENT_URL || "http://localhost:3000").startsWi
   ? process.env.CLIENT_URL
   : `http://${process.env.CLIENT_URL}`
 ).replace(/\/$/, "");
-const DB_NAME = process.env.MONGODB_DB_NAME || "BikriNest";
 const STRIPE_CURRENCY = (process.env.STRIPE_CURRENCY || "usd").toLowerCase();
 const RESERVATION_MS = 30 * 60 * 1000;
 const CONDITIONS = ["new", "like-new", "used", "refurbished"];
@@ -21,53 +21,6 @@ app.use(cors({ origin: CLIENT_URL, credentials: true }));
 app.use(express.json());
 
 const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
-
-// ---------- MongoDB: cached singleton client (preserved from PizzaHub) ----------
-if (!process.env.MONGODB_URI) {
-  throw new Error("MONGODB_URI environment variable is not set");
-}
-let client = new MongoClient(process.env.MONGODB_URI);
-let dbPromise = null;
-async function getDb() {
-  if (client.s?.hasBeenClosed) {
-    client = new MongoClient(process.env.MONGODB_URI);
-    dbPromise = null;
-  }
-  if (!dbPromise) {
-    dbPromise = client.connect().then(async (c) => {
-      const db = c.db(DB_NAME);
-      await Promise.all([
-        db.collection("categories").createIndex({ name: 1 }, { unique: true }).catch(() => {}),
-        db.collection("listings").createIndex({ sellerId: 1, createdAt: -1 }),
-        db.collection("listings").createIndex({ categoryId: 1, status: 1 }),
-        db.collection("listings").createIndex({ status: 1, isFeatured: -1, createdAt: -1 }),
-        db.collection("listings").createIndex({ status: 1, price: 1 }),
-        db.collection("listings").createIndex({ status: 1, views: -1 }),
-        db.collection("listings").createIndex({ title: "text", description: "text", location: 1 }),
-        db.collection("orders").createIndex({ buyerId: 1, createdAt: -1 }),
-        db.collection("orders").createIndex({ sellerId: 1, status: 1, createdAt: -1 }),
-        db.collection("orders").createIndex({ listingId: 1, status: 1 }),
-        db.collection("payments").createIndex({ orderId: 1 }),
-        db.collection("payments").createIndex({ transactionId: 1 }, { unique: true }),
-        db.collection("reviews").createIndex({ orderId: 1 }, { unique: true }),
-        db.collection("reviews").createIndex({ sellerId: 1, createdAt: -1 }),
-        db.collection("reviews").createIndex({ reviewerId: 1 }),
-        db.collection("sellerApplications").createIndex({ userId: 1, status: 1 }),
-        db.collection("sellerApplications").createIndex({ status: 1, createdAt: -1 }),
-      ]).catch((e) => console.error("index creation:", e.message));
-      return db;
-    }).catch((err) => {
-      dbPromise = null;
-      throw err;
-    });
-  }
-  return dbPromise;
-}
-export async function connectToMongoDB() {
-  await getDb();
-  console.log(`Connected to MongoDB (${DB_NAME})`);
-  return client;
-}
 
 // ---------- Helpers ----------
 const oid = (id) => (ObjectId.isValid(id) ? new ObjectId(id) : null);
