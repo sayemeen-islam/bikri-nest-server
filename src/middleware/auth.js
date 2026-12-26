@@ -1,9 +1,9 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
-import { getDb } from "./db.js";
-import { bad, findUserById, normalizeUser, uidStr } from "./helpers.js";
+import { getDb } from "../config/db.js";
+import { bad, findUserById, normalizeUser, uidStr } from "../utils/helpers.js";
 
 /**
- * Better Auth JWT verification (preserved PizzaHub pattern) + role middleware.
+ * Better Auth JWT verification + role middleware.
  * Tokens are verified with Jose against the web app's JWKS endpoint
  * (issuer = audience = CLIENT_URL). Identity/role always come from the
  * verified token + MongoDB user record — never from request bodies.

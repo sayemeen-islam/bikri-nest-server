@@ -2,7 +2,7 @@ import { MongoClient } from "mongodb";
 
 export const DB_NAME = process.env.MONGODB_DB_NAME || "BikriNest";
 
-// ---------- MongoDB: cached singleton client (preserved from PizzaHub) ----------
+// ---------- MongoDB: cached singleton client ----------
 // One client per process, connect() promise shared across concurrent
 // requests. A closed client (hasBeenClosed) is replaced — a closed
 // MongoClient can never reconnect — and a failed connect clears the cache
