@@ -7,8 +7,8 @@ import { createUsersRouter } from "./src/modules/users/route.js";
 import { createCategoriesRouter } from "./src/modules/categories/route.js";
 import { createApplicationsRouter } from "./src/modules/applications/route.js";
 import { createListingsRouter } from "./src/modules/listings/route.js";
-import { registerWishlist } from "./src/routes/wishlist.js";
-import { registerOrders } from "./src/routes/orders.js";
+import { createWishlistRouter } from "./src/modules/wishlist/route.js";
+import { createOrdersRouter } from "./src/modules/orders/route.js";
 import { registerPayments } from "./src/routes/payments.js";
 import { registerReviews } from "./src/routes/reviews.js";
 import { registerStats } from "./src/routes/stats.js";
@@ -34,9 +34,8 @@ app.use(createApplicationsRouter({ verifyToken, verifyAdmin }));
 
 app.use(createListingsRouter({ verifyToken, verifySeller, verifyApprovedSeller, verifyAdmin, JWKS, CLIENT_URL }));
 
-registerWishlist(app, { verifyToken, verifyUser });
-
-registerOrders(app, { verifyToken, verifyUser, verifySeller, verifyAdmin });
+app.use(createWishlistRouter({ verifyToken, verifyUser }));
+app.use(createOrdersRouter({ verifyToken, verifyUser, verifySeller, verifyAdmin }));
 
 registerPayments(app, { verifyToken, verifyUser, verifyAdmin, stripe, CLIENT_URL, STRIPE_CURRENCY, RESERVATION_MS });
 
