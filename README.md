@@ -36,13 +36,18 @@ only this origin (with credentials).
 ## Architecture
 
 ```
-index.js            wiring: CORS, Stripe client, auth factory, route registration
-src/db.js           cached MongoClient singleton + index creation
-src/auth.js         Jose/JWKS verification + verifyToken/role middleware
-src/helpers.js      user normalization, enrichment joins, pagination, trends
-src/routes/         users, categories, applications, listings, wishlist,
-                    orders, payments, reviews, stats, adminUsers
+index.js                    wiring: CORS, Stripe client, auth factory, router mounting
+src/config/db.js            cached MongoClient singleton + index creation
+src/config/app.js           CLIENT_URL, currency, reservation window, Stripe client
+src/middleware/auth.js      Jose/JWKS verification + verifyToken/role middleware
+src/utils/helpers.js        user normalization, enrichment joins, pagination, trends
+src/modules/<feature>/      model.js (MongoDB queries), controller.js (req/res),
+                            route.js (endpoint definitions) per feature:
+                            users, categories, applications, listings, wishlist,
+                            orders, payments, reviews, stats, admin
 ```
+
+Lint: `npm run lint` (ESLint flat config in `eslint.config.mjs`).
 
 Business logic stays in Express (no Next API routes for marketplace logic).
 Collections: `user` (Better Auth + marketplace fields), `categories`,
@@ -58,7 +63,7 @@ Collections: `user` (Better Auth + marketplace fields), `categories`,
 | Seller applications | `POST /api/seller-applications`, `GET /api/seller-applications/me`, admin list + `PATCH /api/admin/seller-applications/:id` |
 | Listings | `GET /api/listings` (search/filter/sort/paginate), `GET /api/listings/:id`, seller CRUD (`POST /api/listings`, `GET /api/listings/seller/my`, `PATCH/DELETE /api/listings/:id`), admin moderation under `/api/admin/listings` |
 | Wishlist | `GET /api/wishlist`, `POST /api/wishlist`, `DELETE /api/wishlist/:listingId` |
-| Orders | `GET /api/orders/my`, `GET /api/orders/seller/my`, `GET /api/orders/:id`, buyer cancel/deliver, seller ship, admin list + refund |
+| Orders | `POST /api/orders` (creates the pending order via the checkout flow below), `GET /api/orders/my`, `GET /api/orders/seller/my`, `GET /api/orders/:id`, buyer cancel/deliver, seller ship, admin list + refund |
 | Payments | `POST /api/payments/create-checkout-session`, `POST /api/payments/verify`, `GET /api/payments/my`, admin transactions |
 | Reviews | `POST /api/reviews`, `GET /api/reviews/my`, `GET /api/reviews/seller/:sellerId`, admin list/delete |
 | Stats | `GET /api/stats/user`, `/api/stats/seller`, `/api/stats/admin` (MongoDB aggregations) |
