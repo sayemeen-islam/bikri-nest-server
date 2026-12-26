@@ -6,7 +6,7 @@ import { PORT, CLIENT_URL, STRIPE_CURRENCY, RESERVATION_MS, stripe } from "./src
 import { createUsersRouter } from "./src/modules/users/route.js";
 import { createCategoriesRouter } from "./src/modules/categories/route.js";
 import { createApplicationsRouter } from "./src/modules/applications/route.js";
-import { registerListings } from "./src/routes/listings.js";
+import { createListingsRouter } from "./src/modules/listings/route.js";
 import { registerWishlist } from "./src/routes/wishlist.js";
 import { registerOrders } from "./src/routes/orders.js";
 import { registerPayments } from "./src/routes/payments.js";
@@ -32,7 +32,7 @@ app.use(createCategoriesRouter({ verifyToken, verifyAdmin }));
 
 app.use(createApplicationsRouter({ verifyToken, verifyAdmin }));
 
-registerListings(app, { verifyToken, verifySeller, verifyApprovedSeller, verifyAdmin, JWKS, CLIENT_URL });
+app.use(createListingsRouter({ verifyToken, verifySeller, verifyApprovedSeller, verifyAdmin, JWKS, CLIENT_URL }));
 
 registerWishlist(app, { verifyToken, verifyUser });
 
