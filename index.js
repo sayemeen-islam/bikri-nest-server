@@ -44,7 +44,7 @@ app.use(createStatsRouter({ verifyToken, verifyUser, verifyApprovedSeller, verif
 app.use(createAdminUsersRouter({ verifyToken, verifyAdmin }));
 
 app.use((req, res) => bad(res, 404, "Route not found"));
-app.use((err, req, res, next) => { console.error(err); bad(res, 500, "Server error"); });
+app.use((err, req, res, _next) => { console.error(err); bad(res, 500, "Server error"); });
 
 connectToMongoDB().catch((e) => console.error("Mongo connect failed:", e.message));
 if (process.env.VERCEL !== "1") {
