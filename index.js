@@ -3,8 +3,8 @@ import cors from "cors";
 import "dotenv/config";
 import { createAuth } from "./src/middleware/auth.js";
 import { PORT, CLIENT_URL, STRIPE_CURRENCY, RESERVATION_MS, stripe } from "./src/config/app.js";
-import { registerUsers } from "./src/routes/users.js";
-import { registerCategories } from "./src/routes/categories.js";
+import { createUsersRouter } from "./src/modules/users/route.js";
+import { createCategoriesRouter } from "./src/modules/categories/route.js";
 import { registerSellerApplications } from "./src/routes/applications.js";
 import { registerListings } from "./src/routes/listings.js";
 import { registerWishlist } from "./src/routes/wishlist.js";
@@ -27,9 +27,8 @@ const { JWKS, verifyToken, verifyAdmin, verifyUser, verifySeller, verifyApproved
 app.get("/", (req, res) => res.json({ success: true, message: "BikriNest API running" }));
 app.get("/api/health", (req, res) => res.json({ success: true, message: "BikriNest API running" }));
 
-registerUsers(app, { verifyToken });
-
-registerCategories(app, { verifyToken, verifyAdmin });
+app.use(createUsersRouter({ verifyToken }));
+app.use(createCategoriesRouter({ verifyToken, verifyAdmin }));
 
 registerSellerApplications(app, { verifyToken, verifyAdmin });
 
