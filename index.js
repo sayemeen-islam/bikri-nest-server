@@ -9,7 +9,7 @@ import { createApplicationsRouter } from "./src/modules/applications/route.js";
 import { createListingsRouter } from "./src/modules/listings/route.js";
 import { createWishlistRouter } from "./src/modules/wishlist/route.js";
 import { createOrdersRouter } from "./src/modules/orders/route.js";
-import { registerPayments } from "./src/routes/payments.js";
+import { createPaymentsRouter } from "./src/modules/payments/route.js";
 import { registerReviews } from "./src/routes/reviews.js";
 import { registerStats } from "./src/routes/stats.js";
 import { registerAdminUsers } from "./src/routes/adminUsers.js";
@@ -37,7 +37,7 @@ app.use(createListingsRouter({ verifyToken, verifySeller, verifyApprovedSeller, 
 app.use(createWishlistRouter({ verifyToken, verifyUser }));
 app.use(createOrdersRouter({ verifyToken, verifyUser, verifySeller, verifyAdmin }));
 
-registerPayments(app, { verifyToken, verifyUser, verifyAdmin, stripe, CLIENT_URL, STRIPE_CURRENCY, RESERVATION_MS });
+app.use(createPaymentsRouter({ verifyToken, verifyUser, verifyAdmin, stripe, CLIENT_URL, STRIPE_CURRENCY, RESERVATION_MS }));
 
 registerReviews(app, { verifyToken, verifyUser, verifyAdmin });
 
