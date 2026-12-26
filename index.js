@@ -10,9 +10,9 @@ import { createListingsRouter } from "./src/modules/listings/route.js";
 import { createWishlistRouter } from "./src/modules/wishlist/route.js";
 import { createOrdersRouter } from "./src/modules/orders/route.js";
 import { createPaymentsRouter } from "./src/modules/payments/route.js";
-import { registerReviews } from "./src/routes/reviews.js";
-import { registerStats } from "./src/routes/stats.js";
-import { registerAdminUsers } from "./src/routes/adminUsers.js";
+import { createReviewsRouter } from "./src/modules/reviews/route.js";
+import { createStatsRouter } from "./src/modules/stats/route.js";
+import { createAdminUsersRouter } from "./src/modules/admin/route.js";
 import { connectToMongoDB } from "./src/config/db.js";
 import { bad } from "./src/utils/helpers.js";
 
@@ -39,11 +39,9 @@ app.use(createOrdersRouter({ verifyToken, verifyUser, verifySeller, verifyAdmin 
 
 app.use(createPaymentsRouter({ verifyToken, verifyUser, verifyAdmin, stripe, CLIENT_URL, STRIPE_CURRENCY, RESERVATION_MS }));
 
-registerReviews(app, { verifyToken, verifyUser, verifyAdmin });
-
-registerStats(app, { verifyToken, verifyUser, verifyApprovedSeller, verifyAdmin });
-
-registerAdminUsers(app, { verifyToken, verifyAdmin });
+app.use(createReviewsRouter({ verifyToken, verifyUser, verifyAdmin }));
+app.use(createStatsRouter({ verifyToken, verifyUser, verifyApprovedSeller, verifyAdmin }));
+app.use(createAdminUsersRouter({ verifyToken, verifyAdmin }));
 
 app.use((req, res) => bad(res, 404, "Route not found"));
 app.use((err, req, res, next) => { console.error(err); bad(res, 500, "Server error"); });
