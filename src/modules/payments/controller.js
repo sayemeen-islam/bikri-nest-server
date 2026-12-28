@@ -30,7 +30,14 @@ export function createPaymentsController({ stripe, CLIENT_URL, STRIPE_CURRENCY, 
           expiresAt: new Date(now.getTime() + RESERVATION_MS),
           createdAt: now, updatedAt: now,
         };
-        const orderId = await PaymentModel.createOrder(orderDoc);
+        let orderId;
+        try {
+          orderId = await PaymentModel.createOrder(orderDoc);
+        } catch (e) {
+          // Unique partial index: another pending reservation won the race.
+          if (e?.code === 11000) return bad(res, 409, "This listing is currently reserved by another buyer");
+          throw e;
+        }
         await PaymentModel.createPayment({
           orderId: String(orderId), transactionId: `pending_${orderId.toString()}`,
           amount, method: "stripe", status: "pending", gatewayResponse: null,
@@ -87,6 +94,10 @@ export function createPaymentsController({ stripe, CLIENT_URL, STRIPE_CURRENCY, 
         if (!claim) {
           const existing = await PaymentModel.findPaymentByOrderId(order._id);
           if (existing?.status === "paid") {
+            // A previous attempt claimed the payment but may have stopped
+            // before finishing; complete the transitions idempotently.
+            await PaymentModel.markOrderConfirmed(order._id);
+            await PaymentModel.markListingSold(order.listingId);
             const current = await PaymentModel.findOrderById(order._id);
             return res.json({ success: true, data: await PaymentModel.enrichOrder(current), alreadyVerified: true });
           }

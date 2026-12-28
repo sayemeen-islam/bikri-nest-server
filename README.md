@@ -125,6 +125,10 @@ verified paid orders/payments.
 
 ## Deployment
 
+- Live API URL: _(not yet deployed — add the production URL here after deploying)_
+- Server repository: this `api/` repository — _(add the GitHub remote URL after pushing)_
+- Client repository: the sibling `web/` repository.
+
 Deployed as a Vercel Node function (`vercel.json` routes all paths to
 `index.js`) or any Node host (`npm start`). Set the environment variables
 above in the host; `CLIENT_URL` must be the production web URL so JWT

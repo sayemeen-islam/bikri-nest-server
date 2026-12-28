@@ -33,6 +33,11 @@ export async function getDb() {
         db.collection("orders").createIndex({ buyerId: 1, createdAt: -1 }),
         db.collection("orders").createIndex({ sellerId: 1, status: 1, createdAt: -1 }),
         db.collection("orders").createIndex({ listingId: 1, status: 1 }),
+        // At most one unpaid pending reservation per listing (race guard).
+        db.collection("orders").createIndex(
+          { listingId: 1 },
+          { unique: true, partialFilterExpression: { status: "pending", paymentStatus: "unpaid" } }
+        ),
         db.collection("payments").createIndex({ orderId: 1 }),
         db.collection("payments").createIndex({ transactionId: 1 }, { unique: true }),
         db.collection("reviews").createIndex({ orderId: 1 }, { unique: true }),
