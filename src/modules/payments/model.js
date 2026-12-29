@@ -8,6 +8,15 @@ export const PaymentModel = {
   async findSeller(sellerId) {
     return findUserById(await getDb(), sellerId);
   },
+  async findUserById(id) {
+    return findUserById(await getDb(), id);
+  },
+  async setStripeCustomerId(userId, customerId) {
+    await (await getDb()).collection("user").updateOne(
+      { _id: oid(userId) },
+      { $set: { stripeCustomerId: customerId, updatedAt: new Date() } }
+    );
+  },
   async expireReservations(listingId) {
     return expireReservations(await getDb(), listingId);
   },

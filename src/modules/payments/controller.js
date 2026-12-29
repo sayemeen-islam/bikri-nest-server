@@ -44,10 +44,31 @@ export function createPaymentsController({ stripe, CLIENT_URL, STRIPE_CURRENCY, 
           buyerId: req.dbUserId, sellerId: String(listing.sellerId), listingId: String(listing._id), currency: STRIPE_CURRENCY.toUpperCase(),
           createdAt: now, updatedAt: now,
         });
+        // Prefill Checkout from the authenticated buyer's DB profile (never
+        // from client-submitted identity). Reuse a stored Stripe Customer;
+        // create (once) and store one otherwise. Fall back to
+        // customer_email so Checkout still prefills the email.
+        const buyer = await PaymentModel.findUserById(req.dbUserId);
+        let stripeCustomerId = buyer?.stripeCustomerId || null;
+        if (!stripeCustomerId && buyer?.email) {
+          try {
+            const customer = await stripe.customers.create({
+              name: buyer.name || undefined,
+              email: buyer.email,
+              metadata: { userId: req.dbUserId },
+            });
+            stripeCustomerId = customer.id;
+            await PaymentModel.setStripeCustomerId(req.dbUserId, stripeCustomerId);
+          } catch (e) {
+            console.error("stripe customer create failed, using customer_email fallback:", e.message);
+            stripeCustomerId = null;
+          }
+        }
         let session;
         try {
           session = await stripe.checkout.sessions.create({
             mode: "payment",
+            ...(stripeCustomerId ? { customer: stripeCustomerId } : buyer?.email ? { customer_email: buyer.email } : {}),
             line_items: [{
               quantity: 1,
               price_data: {

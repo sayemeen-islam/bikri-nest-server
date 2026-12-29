@@ -25,7 +25,7 @@ MONGODB_URI=
 MONGODB_DB_NAME=BikriNest
 CLIENT_URL=            # deployed web origin; also the JWT issuer/audience + JWKS base
 STRIPE_SECRET_KEY=     # server-side only — never expose to the frontend
-STRIPE_CURRENCY=usd    # optional; currency of the connected Stripe account
+STRIPE_CURRENCY=bdt    # optional; defaults to BDT (listing prices are BDT major units)
 PORT=8000              # optional
 ```
 
@@ -113,7 +113,7 @@ confirm an order. Payment record `transactionId` is unique.
 
 Stripe test mode: card `4242 4242 4242 4242`, any future expiry/CVC.
 In production use live keys and ensure the account supports
-`STRIPE_CURRENCY` (default `usd`).
+`STRIPE_CURRENCY` (default `bdt`; listing prices are stored as BDT major units and converted ×100 to Stripe minor units).
 
 ## Analytics
 
