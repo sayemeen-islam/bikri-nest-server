@@ -21,7 +21,7 @@ const app = express();
 app.use(cors({ origin: CLIENT_URL, credentials: true }));
 app.use(express.json());
 
-const { JWKS, verifyToken, verifyAdmin, verifyUser, verifySeller, verifyApprovedSeller } = createAuth(CLIENT_URL);
+const { JWKS, verifyToken, verifyAdmin, verifyUser, verifyApprovedSeller } = createAuth(CLIENT_URL);
 
 // ---------- Health ----------
 app.get("/", (req, res) => res.json({ success: true, message: "BikriNest API running" }));
@@ -32,10 +32,10 @@ app.use(createCategoriesRouter({ verifyToken, verifyAdmin }));
 
 app.use(createApplicationsRouter({ verifyToken, verifyAdmin }));
 
-app.use(createListingsRouter({ verifyToken, verifySeller, verifyApprovedSeller, verifyAdmin, JWKS, CLIENT_URL }));
+app.use(createListingsRouter({ verifyToken, verifyApprovedSeller, verifyAdmin, JWKS, CLIENT_URL }));
 
 app.use(createWishlistRouter({ verifyToken, verifyUser }));
-app.use(createOrdersRouter({ verifyToken, verifyUser, verifySeller, verifyAdmin }));
+app.use(createOrdersRouter({ verifyToken, verifyUser, verifyApprovedSeller, verifyAdmin }));
 
 app.use(createPaymentsRouter({ verifyToken, verifyUser, verifyAdmin, stripe, CLIENT_URL, STRIPE_CURRENCY, RESERVATION_MS }));
 

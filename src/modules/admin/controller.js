@@ -29,6 +29,9 @@ export function createAdminUsersController() {
         set.sellerStatus = req.body.sellerStatus;
       }
       await AdminUserModel.update(target._id, set);
+      if (set.sellerStatus === "approved" || set.sellerStatus === "rejected") {
+        await AdminUserModel.syncPendingApplication(targetId, set.sellerStatus, req.dbUserId);
+      }
       const updated = await AdminUserModel.findById(targetId);
       res.json({ success: true, data: normalizeUser(updated) });
     },
