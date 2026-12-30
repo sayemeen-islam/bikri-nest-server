@@ -18,6 +18,12 @@ export const ListingModel = {
     const db = await getDb();
     return db.collection("categories").findOne({ _id: oid(id) });
   },
+  async findPaidOrderForBuyer(buyerId, listingId) {
+    return (await getDb()).collection("orders").findOne({
+      buyerId: String(buyerId), listingId: String(listingId),
+      paymentStatus: { $in: ["paid", "refunded"] },
+    });
+  },
   async findBySeller(sellerId) {
     const db = await getDb();
     const items = await db.collection("listings").find({ sellerId }).sort({ createdAt: -1 }).toArray();

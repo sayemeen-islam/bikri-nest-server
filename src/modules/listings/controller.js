@@ -106,7 +106,7 @@ export function createListingsController({ JWKS, CLIENT_URL }) {
         if (!oid(req.params.id)) return bad(res, 404, "Listing not found");
         let item = await ListingModel.findByObjectId(oid(req.params.id));
         if (!item) return bad(res, 404, "Listing not found");
-        let requesterId = null, requesterRole = null;
+        let requesterId = null, requesterRole = null, hasPurchased = false, wishlistedSold = false;
         const token = (req.headers.authorization || "").replace("Bearer ", "");
         if (token) {
           try {
@@ -114,9 +114,16 @@ export function createListingsController({ JWKS, CLIENT_URL }) {
             requesterId = String(payload.sub);
             const u = await findUserById(await getDb(), payload.sub);
             requesterRole = u ? normalizeRole(u.role) : null;
+            if (u && !isPublicListing(item)) {
+              // Buyers keep access to details of products they purchased
+              // (now sold), and wishlisted users can still open a sold
+              // product they saved. Pending/rejected stay owner/admin-only.
+              hasPurchased = Boolean(await ListingModel.findPaidOrderForBuyer(requesterId, item._id));
+              wishlistedSold = item.status === "sold" && (u.wishlist || []).map(String).includes(String(item._id));
+            }
           } catch { /* anonymous view */ }
         }
-        const privileged = requesterId && (requesterId === String(item.sellerId) || requesterRole === "admin");
+        const privileged = requesterId && (requesterId === String(item.sellerId) || requesterRole === "admin" || hasPurchased || wishlistedSold);
         if (!isPublicListing(item) && !privileged) return bad(res, 404, "Listing not found");
         if (isPublicListing(item) && !privileged) {
           await ListingModel.incrementViews(item._id);
