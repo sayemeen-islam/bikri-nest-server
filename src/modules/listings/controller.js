@@ -27,7 +27,23 @@ export function createListingsController({ JWKS, CLIENT_URL }) {
       try {
         const { search = "", category = "", condition = "", location = "", sortBy = "newest", order = "desc", featured = "" } = req.query;
         const q = { status: { $in: ["approved", "active"] }, isActive: { $ne: false } };
-        if (search) q.$or = [{ title: { $regex: escRe(search), $options: "i" } }, { description: { $regex: escRe(search), $options: "i" } }];
+        if (search) {
+          // Word-boundary matching (with optional plural) so "phone" does not
+          // match "headphone", plus category-name matching so e.g. "phone"
+          // also finds Mobile Phones listings like Samsung Galaxy.
+          const terms = search.trim().split(/\s+/).filter(Boolean).slice(0, 6);
+          const termRe = (t) => {
+            const base = t.endsWith("s") && t.length > 3 ? t.slice(0, -1) : t;
+            return `\\b${escRe(base)}s?\\b`;
+          };
+          const anyTerm = terms.map(termRe).join("|");
+          const catIds = await ListingModel.findCategoryIdsMatching({ $regex: anyTerm, $options: "i" });
+          q.$or = [
+            { title: { $regex: anyTerm, $options: "i" } },
+            { description: { $regex: anyTerm, $options: "i" } },
+            ...(catIds.length ? [{ categoryId: { $in: catIds } }] : []),
+          ];
+        }
         if (category) {
           if (oid(category)) q.categoryId = String(category);
           else {

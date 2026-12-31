@@ -10,6 +10,11 @@ export const ListingModel = {
     const items = await db.collection("listings").find(q).sort(sort).skip((page - 1) * limit).limit(limit).toArray();
     return { items: await enrichListings(db, items), total };
   },
+  async findCategoryIdsMatching(nameRegex) {
+    const db = await getDb();
+    const docs = await db.collection("categories").find({ name: nameRegex }, { projection: { _id: 1 } }).toArray();
+    return docs.map((d) => String(d._id));
+  },
   async findCategoryByName(nameRegex) {
     const db = await getDb();
     return db.collection("categories").findOne({ name: nameRegex });
