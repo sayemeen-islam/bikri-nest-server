@@ -49,9 +49,28 @@ src/modules/<feature>/      model.js (MongoDB queries), controller.js (req/res),
 
 Lint: `npm run lint` (ESLint flat config in `eslint.config.mjs`).
 
-Business logic stays in Express (no Next API routes for marketplace logic).
-Collections: `user` (Better Auth + marketplace fields), `categories`,
-`listings`, `orders`, `payments`, `reviews`, `sellerApplications`.
+Business logic stays in Express (marketplace APIs live here; the only Next.js
+API route besides Better Auth is the AI chat route, which calls into this API).
+
+### MongoDB collections
+
+| Collection | Purpose |
+| --- | --- |
+| `user` | Better Auth users (singular name is the adapter convention) plus marketplace fields: `role`, `sellerStatus`, `businessName/Description`, `phone`, `address`, `isBanned`, `wishlist`, `stripeCustomerId` |
+| `categories` | Product categories (`name` unique, description, image, `isActive`) |
+| `listings` | Marketplace listings: title, description, images, price (BDT), `categoryId`, condition, location, `sellerId`, status (`pending/approved/rejected/sold`), `isFeatured`, views |
+| `orders` | Purchases: `buyerId`, `sellerId`, `listingId` (+ title/image snapshots), amount, separate order `status` and `paymentStatus`, shipping address |
+| `payments` | Stripe records: `orderId`, unique `transactionId`, amount, method, status, gateway response |
+| `reviews` | One review per order (unique `orderId`): reviewer, seller, listing, rating 1–5, comment |
+| `sellerApplications` | Seller applications: business info, NID/document info (admin-only), status, reviewer + review date |
+
+The assignment heading mentions 8 collections but explicitly lists these 7
+business collections; no eighth collection was invented. Better Auth also
+maintains its internal `account`/`session`/`jwks`/`verification` collections.
+Key indexes are created at startup in `src/config/db.js` (seller/category/
+status/price/views on listings, buyer/seller on orders, unique transaction
+and review-order indexes). Payment records in this database come only from
+real Stripe checkouts — the seed creates none.
 
 ## Key endpoints
 
@@ -76,11 +95,15 @@ with 400/401/403/404/409/500 as appropriate.
 
 `GET /api/listings?search=&category=&condition=&location=&minPrice=&maxPrice=&sortBy=price|newest|popular&order=asc|desc&page=&limit=`
 
-Implemented entirely with MongoDB queries: regex `$or` on title/description,
-category resolution by id or name, condition equality, location regex,
-`$gte/$lte` price range, sorts, and `skip/limit` pagination returning
-`{ page, limit, total, totalPages }`. Only approved/available listings are
-returned; view counts increment atomically on public detail views.
+Implemented entirely with MongoDB queries: word-boundary (optional-plural)
+regex `$or` over title, description, **and category name** (matching category
+ids are included via `categoryId $in`), so `phone` finds Mobile Phones
+listings without matching `headphone`; category filter by id or exact name,
+condition equality, location regex, `$gte/$lte` price range, sorts, and
+`skip/limit` pagination returning `{ page, limit, total, totalPages }`. Only
+approved/available listings are returned to the public; view counts increment
+atomically on public detail views. Owners/admins (and buyers who purchased a
+now-sold listing) can also read a non-public listing by id with a valid token.
 
 ## JWT verification & authorization
 
@@ -109,7 +132,11 @@ session with the server secret key and checks buyer metadata, order id,
 `payment_status`, amount (`amount_total`), and currency before atomically
 marking payment `paid`, order `confirmed`, and listing `sold`.
 Duplicate verification is idempotent; unpaid/cancelled sessions never
-confirm an order. Payment record `transactionId` is unique.
+confirm an order. Payment record `transactionId` is unique. At most one
+unpaid pending reservation per listing is enforced by a partial unique index
+plus a 409 on contention. Checkout sessions are associated with a reusable
+Stripe Customer built from the buyer's server-side profile (name/email),
+falling back to `customer_email`.
 
 Stripe test mode: card `4242 4242 4242 4242`, any future expiry/CVC.
 In production use live keys and ensure the account supports
@@ -118,16 +145,28 @@ In production use live keys and ensure the account supports
 ## Analytics
 
 All dashboard figures use aggregation pipelines (`$match`, `$group`,
-`$lookup`, `$dateToString`): buyer spend from paid orders, seller
+`$dateToString` monthly trends): buyer spend from paid orders, seller
 revenue/pending-shipments/monthly sales, and admin totals, monthly
-revenue/order/listing trends, and popular categories. Revenue counts only
-verified paid orders/payments.
+revenue/order/listing trends, listing status distribution, seller
+application counts, and popular categories. Revenue counts only verified
+paid orders/payments — no fabricated revenue.
+
+## AI shopping assistant (integration)
+
+Gemini is **not** called from this API. The web app's server route
+(`POST /api/chat` in the `web/` repo) verifies the Better Auth session,
+parses the shopper's request, and retrieves real approved listings and the
+active category list from this API (`GET /api/listings`, `GET /api/categories`)
+before asking Gemini to explain only those retrieved results. This API's
+word-boundary/category search and public-visibility rules are therefore the
+grounding layer for the assistant; no private user/order/payment data is
+ever sent to it.
 
 ## Deployment
 
-- Live API URL: _(not yet deployed — add the production URL here after deploying)_
-- Server repository: this `api/` repository — _(add the GitHub remote URL after pushing)_
-- Client repository: the sibling `web/` repository.
+- Live API URL: https://bikri-nest-server.vercel.app
+- Server repository: https://github.com/sayemeen-islam/bikri-nest-server
+- Client repository: https://github.com/sayemeen-islam/bikri-nest (live at https://bikri-nest.vercel.app)
 
 Deployed as a Vercel Node function (`vercel.json` routes all paths to
 `index.js`) or any Node host (`npm start`). Set the environment variables
